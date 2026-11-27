@@ -63,3 +63,29 @@ simulateAbbaBaba <- function(loci, ancestry, Ne, split12, split123, pulseTime,
     mutations <- rpois(loci, mutationRate * length)
     c(ABBA = sum(mutations[pair == "23"]), BABA = sum(mutations[pair == "13"]))
 }
+
+#' Pair coalescence rates under symmetric migration
+#'
+#' Propagate the probability of remaining in the same or different
+#' demes. In each backward generation, migrate first. Then coalesce
+#' with probability 1/copies if both lineages occupy the same deme.
+#' @param migration Vector of symmetric migration probabilities in backward order.
+#' @param copies Number of gene copies in each of the two demes.
+#' @return A matrix of conditional coalescence probabilities per
+#'   generation, for pairs sampled within or across demes.
+#' @export
+pairCoalescenceRates <- function(migration, copies) {
+    checkInputs(migration = list(probability, length = NULL), copies = scalarInteger)
+    alive <- diag(2L)
+    rates <- matrix(0, length(migration), 2L, dimnames = list(NULL, c("within", "across")))
+    switches <- 2 * migration * (1 - migration)
+    for (i in seq_along(migration)) {
+        same <- alive[, 1L] * (1 - switches[i]) + alive[, 2L] * switches[i]
+        total <- rowSums(alive)
+        rates[i, ] <- same / total / copies
+        alive <- cbind(same * (1 - 1 / copies), total - same)
+        denominator <- rowSums(alive)
+        alive <- alive / ifelse(denominator > 0, denominator, 1)
+    }
+    rates
+}

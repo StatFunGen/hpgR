@@ -65,7 +65,7 @@ for (name in names(books)) {
         !any(grepl(".p7_eval(", code, fixed = TRUE)),
         all(vapply(cells[nzchar(trimws(code))], function(c) !is.null(c$execution_count), TRUE)))
     plotting_helpers <- c('drawFigure', 'drawPredictionPanel', 'drawTree', 'drawCarriers',
-        'cladeNodes', 'treePositions', 'drawRecordedTree', 'drawFourCopyTree')
+        'cladeNodes', 'treePositions', 'drawRecordedTree', 'drawFourCopyTree', 'plotGap')
     for (part in code) for (expr in parse(text = part)) {
         if (is.call(expr) && identical(expr[[1L]], as.name('<-')) &&
             is.symbol(expr[[2L]]) && is.call(expr[[3L]]) &&

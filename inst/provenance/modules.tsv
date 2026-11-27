@@ -44,3 +44,8 @@ pedagogical_genetic_drift.R	pedagogical		finite-population allele counts, mutati
 ibd_segments.R	upstream	ibd-word-matching	fixed-word match extension and gap expiry; original C++ interval and length fixtures
 ibd_sharing.R	upstream	ibd-length-expectation	discrete-generation shared ancestry probability and finite-chromosome expected shared length; original C++ fixtures
 pedagogical_structured_ancestry.R	pedagogical		Discrete two-deme pair coalescence and three-lineage split/pulse site-pattern model.
+coancestry_curves.R	upstream	coancestry-curves	serialized equivalence to default rounding without FMA
+pedagogical_pairwise_coalescence.R	pedagogical		two-epoch SMC and SMC′; window likelihood and simulated phased DNA
+pedagogical_admixture_dating.R	pedagogical		pulse decay, ancestry tracts, diploid marker covariance and shared date
+pedagogical_ancestry_mixtures.R	pedagogical		two-source rank test, copying mosaics, split trees and length-weighted profiles
+pedagogical_ancestry_sampling.R	pedagogical		linked SNP panels, phased founder mosaics and IBD profiles

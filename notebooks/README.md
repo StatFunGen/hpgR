@@ -55,3 +55,11 @@ Answers and examination materials are maintained in the instructor repository.
 The Pages workflow builds this same publication list on pushes to `main`.
 It sets `BASE_URL` from the repository's Pages configuration and publishes only
 the verified HTML directory. Pull requests run the build checks.
+
+### Lecture 12
+
+1. [Population Size from Genomes](P8149_Lecture_12_Population_Size_from_Genomes.ipynb)
+2. [Dating Gene Flow with Ancient Genomes](P8149_Lecture_12_Dating_Gene_Flow.ipynb)
+3. [Test and Estimate Ancestry Sources](P8149_Lecture_12_Ancestry_Sources.ipynb)
+
+Each notebook generates its own inputs in R.
