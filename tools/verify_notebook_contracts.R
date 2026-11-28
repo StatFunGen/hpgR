@@ -18,9 +18,14 @@ files <- if (is.null(catalog)) sort(list.files(site, '^P8149_Lecture_.*[.]ipynb$
 if (!is.null(catalog)) {
     stopifnot(!anyDuplicated(files), all(basename(files) == files),
         setequal(files,list.files(site,'[.]ipynb$')))
+    lecture12 <- c(
+        "P8149_Lecture_12_Population_Size_from_Genomes.ipynb",
+        "P8149_Lecture_12_Dating_Gene_Flow.ipynb",
+        "P8149_Lecture_12_Ancestry_Sources.ipynb")
     for (entry in catalog$notebooks) stopifnot(
         identical(entry$role, 'teaching_demonstration'),
-        identical(entry$website, entry$lecture %in% c(2L,3L,8L,9L,10L,11L)),
+        identical(entry$website, entry$lecture %in% c(2L,3L,8L,9L,10L,11L) ||
+            entry$file %in% lecture12),
         !grepl('homework|answer|solution|midterm|instructor',entry$file,ignore.case=TRUE))
     dataFiles <- vapply(catalog$datasets, `[[`, '', 'file')
     stopifnot(!anyDuplicated(dataFiles),
@@ -65,7 +70,8 @@ for (name in names(books)) {
         !any(grepl(".p7_eval(", code, fixed = TRUE)),
         all(vapply(cells[nzchar(trimws(code))], function(c) !is.null(c$execution_count), TRUE)))
     plotting_helpers <- c('drawFigure', 'drawPredictionPanel', 'drawTree', 'drawCarriers',
-        'cladeNodes', 'treePositions', 'drawRecordedTree', 'drawFourCopyTree', 'plotGap')
+        'cladeNodes', 'treePositions', 'drawRecordedTree', 'drawFourCopyTree',
+        'plotGap', 'plotSizeComparison')
     for (part in code) for (expr in parse(text = part)) {
         if (is.call(expr) && identical(expr[[1L]], as.name('<-')) &&
             is.symbol(expr[[2L]]) && is.call(expr[[3L]]) &&
