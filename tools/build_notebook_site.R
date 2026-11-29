@@ -140,6 +140,8 @@ main <- function() {
             home <- c(home, 'Start with size and history, then trace sampled ancestors and fit a size history to the frequency spectrum. The fourth notebook accompanies the local genealogy material after the homework.', '')
         if (lecture == 11L)
             home <- c(home, 'Start with E.1, then work through E.2.', '')
+        if (lecture == 12L)
+            home <- c(home, 'Work through the notebooks in order. Exercises 1 and 2 are in Notebook 2, and Exercise 3 is in Notebook 3.', '')
         home <- c(home, '::::{grid} 1 1 2 2', ':class: p8149-notebook-grid', '')
         for (i in seq_along(entries)) {
             entry <- entries[[i]]
