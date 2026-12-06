@@ -22,10 +22,12 @@ if (!is.null(catalog)) {
         "P8149_Lecture_12_Population_Size_from_Genomes.ipynb",
         "P8149_Lecture_12_Dating_Gene_Flow.ipynb",
         "P8149_Lecture_12_Ancestry_Sources.ipynb")
+    archived9 <- "P8149_Lecture_9_Ancestral_Graphs.ipynb"
     for (entry in catalog$notebooks) stopifnot(
         identical(entry$role, 'teaching_demonstration'),
-        identical(entry$website, entry$lecture %in% c(2L,3L,8L,9L,10L,11L) ||
-            entry$file %in% lecture12),
+        identical(entry$website,
+            (entry$lecture %in% c(2L,3L,8L,9L,10L,11L) || entry$file %in% lecture12) &&
+            entry$file != archived9),
         !grepl('homework|answer|solution|midterm|instructor',entry$file,ignore.case=TRUE))
     dataFiles <- vapply(catalog$datasets, `[[`, '', 'file')
     stopifnot(!anyDuplicated(dataFiles),
@@ -173,11 +175,23 @@ if (length(args) > 2L) {
                 figures <<- unique(c(figures, sub("[.]pdf$", "", basename(value))))
         }
     }
-    for (lecture in c(9L, 10L))
+    for (lecture in c(9L, 10L, 12L))
         visit(sprintf("lectures/columbia_2026_P8149/P8149_2026_Lecture_%d.tex", lecture))
     textbook <- c(p7_pritchard_f2_57_complete = "Pritchard, Fig. 2.57")
+    public <- if (is.null(catalog)) files else vapply(
+        Filter(function(entry) isTRUE(entry$website), catalog$notebooks),
+        function(entry) entry$file, '')
     for (figure in setdiff(figures, names(textbook))) {
-        owner <- vapply(books, function(book) sum(vapply(codeCells(book), function(c)
+        # This plot is drawn directly by the pair-time MCMC cell.
+        if (figure == "pair_ancestor_age_posterior.png") {
+            posterior <- Filter(function(cell) grepl("chain <- samplePairAncestorTime(",
+                sourceText(cell), fixed = TRUE), codeCells(books[[popgen_files[4L]]]))
+            stopifnot(popgen_files[4L] %in% public, length(posterior) == 1L,
+                any(vapply(posterior[[1L]]$outputs, function(output)
+                    "image/png" %in% names(output$data), TRUE)))
+            next
+        }
+        owner <- vapply(books[public], function(book) sum(vapply(codeCells(book), function(c)
             grepl(paste0('drawFigure("', figure, '"'), sourceText(c), fixed = TRUE), TRUE)), 0L)
         if (sum(owner) != 1L) stop("Figure needs one public generating cell: ", figure)
     }

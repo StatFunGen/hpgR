@@ -12,7 +12,6 @@ and plotting helpers live in the notebooks.
 1. [Population Size and History from Present-Day DNA](P8149_Lecture_9_Effective_Size_and_History.ipynb)
 2. [Trace the Sample through Its Parents](P8149_Lecture_9_Two_DNA_Copies.ipynb)
 3. [Mutations on Trees and Population Size History](P8149_Lecture_9_Mutations_on_a_Tree.ipynb)
-4. [Simulate and Date Local Genealogies](P8149_Lecture_9_Ancestral_Graphs.ipynb) accompanies the material after the homework.
 
 ## Lecture 10
 
