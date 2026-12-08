@@ -176,7 +176,7 @@ if (length(args) > 2L) {
         }
     }
     for (lecture in c(9L, 10L, 12L))
-        visit(sprintf("lectures/columbia_2026_P8149/P8149_2026_Lecture_%d.tex", lecture))
+        visit(sprintf("lectures/Columbia_P8149/P8149_2026_Lecture_%d.tex", lecture))
     textbook <- c(p7_pritchard_f2_57_complete = "Pritchard, Fig. 2.57")
     public <- if (is.null(catalog)) files else vapply(
         Filter(function(entry) isTRUE(entry$website), catalog$notebooks),
