@@ -62,10 +62,6 @@ tdNtvSet <- function(ntv, node_id, value) {
     ntv
 }
 
-tdNtvIsFixed <- function(ntv, node_id) {
-    ntv$row_lookup[node_id + 1L] < 0
-}
-
 tdNtvClone <- function(ntv, grid_data = NaN, fixed_data = NULL, probability_space = NULL) {
     new_ntv <- list(num_nodes = ntv$num_nodes, nonfixed_nodes = ntv$nonfixed_nodes, num_nonfixed = ntv$num_nonfixed, 
         row_lookup = ntv$row_lookup, timepoints = ntv$timepoints, grid_size = ntv$grid_size)
@@ -569,82 +565,5 @@ tdBpOutsidePass <- function(bp, standardize = FALSE, ignore_oldest_root = FALSE)
     bp$outside <- outside
     bp$posterior_grid <- tdNtvClone(outside, grid_data = tdLikCombine(lik, bp$inside$grid_data, 
         outside$grid_data), fixed_data = NaN)
-    bp
-}
-
-tdBpOutsideMaximization <- function(bp, eps = 1e-06) {
-    if (is.null(bp$inside)) {
-        stop("You have not yet run the inside algorithm")
-    }
-    lik <- bp$lik
-    num_nodes <- tdNumNodes(bp$ts)
-    maximized_node_times <- integer(num_nodes)
-    all_children <- unique(bp$edge_children)
-    mrcas <- setdiff(seq(0L, num_nodes - 1L), all_children)
-    for (i in mrcas) {
-        if (!(i %in% bp$fixed_set)) {
-            maximized_node_times[i + 1L] <- which.max(tdNtvGet(bp$inside, i)) - 1L
-        }
-    }
-    child_groups <- tdEdgesByChildThenParentDesc(bp)
-    for (group in child_groups) {
-        child <- group$child
-        edge_indices <- group$edge_indices
-        if (child %in% bp$fixed_set) 
-            next
-        result <- NULL
-        youngest_par_index <- NULL
-        for (k in seq_along(edge_indices)) {
-            ei <- edge_indices[k]
-            parent <- bp$edge_parents[ei + 1L]
-            par_time_idx <- maximized_node_times[parent + 1L]
-            parent_time <- lik$timepoints[par_time_idx + 1L]
-            muts <- lik$mut_edges[ei + 1L]
-            span <- lik$edge_spans[ei + 1L]
-            if (k == 1L) {
-                youngest_par_index <- par_time_idx
-                dt <- parent_time - lik$timepoints[seq_len(youngest_par_index + 1L)] + eps
-                lambda <- dt * lik$mut_rate * span
-                if (lik$log_space) {
-                  ll_mut <- dpois(muts, lambda, log = TRUE)
-                  result <- ll_mut - max(ll_mut)
-                }
-                else {
-                  ll_mut <- dpois(muts, lambda)
-                  mx <- max(ll_mut)
-                  result <- if (mx > 0) 
-                    ll_mut/mx
-                  else ll_mut
-                }
-            }
-            else {
-                cur_parent_index <- par_time_idx
-                if (cur_parent_index < youngest_par_index) {
-                  youngest_par_index <- cur_parent_index
-                }
-                dt <- parent_time - lik$timepoints[seq_len(youngest_par_index + 1L)] + eps
-                lambda <- dt * lik$mut_rate * span
-                if (lik$log_space) {
-                  ll_mut <- dpois(muts, lambda, log = TRUE)
-                  ll_norm <- ll_mut - max(ll_mut)
-                  result[seq_len(youngest_par_index + 1L)] <- tdLikCombine(lik, ll_norm, result[seq_len(youngest_par_index + 
-                    1L)])
-                }
-                else {
-                  ll_mut <- dpois(muts, lambda)
-                  mx <- max(ll_mut)
-                  ll_norm <- if (mx > 0) 
-                    ll_mut/mx
-                  else ll_mut
-                  result[seq_len(youngest_par_index + 1L)] <- tdLikCombine(lik, ll_norm, result[seq_len(youngest_par_index + 
-                    1L)])
-                }
-            }
-        }
-        inside_val <- tdNtvGet(bp$inside, child)[seq_len(youngest_par_index + 1L)]
-        combined <- tdLikCombine(lik, result[seq_len(youngest_par_index + 1L)], inside_val)
-        maximized_node_times[child + 1L] <- which.max(combined) - 1L
-    }
-    bp$posterior_mean <- lik$timepoints[maximized_node_times + 1L]
     bp
 }

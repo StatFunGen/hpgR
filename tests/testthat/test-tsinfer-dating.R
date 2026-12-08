@@ -87,3 +87,26 @@ test_that("inference and dating validate their observed inputs", {
     expect_error(dateAncestry(x, 0, 100), "mutationRate")
     expect_error(dateAncestry(x, .0001, 100, 2L), "timepoints")
 })
+
+test_that("tree-table ports handle exact edge changes, gaps and sparse node IDs", {
+    ancestry <- list(
+        nodes = data.frame(id = c(10L, 20L, 30L, 40L, 50L), time = c(0, 0, 2, 3, 5)),
+        edges = data.frame(left = c(5, 0, 3, 0, 7, 0), right = c(10, 3, 5, 5, 10, 5),
+            parent = c(40L, 30L, 30L, 30L, 40L, 50L), child = c(10L, 10L, 10L, 20L, 20L, 30L)),
+        sites = data.frame(id = c(12L, 9L, 14L, 3L, 5L), position = c(7, 5, 3, 6, 2)),
+        mutations = data.frame(site = c(9L, 5L, 14L, 3L, 12L, 14L),
+            node = c(10L, 10L, 10L, 40L, 20L, 10L)),
+        sequenceLength = 10
+    )
+    age <- setNames(ancestry$nodes$time, ancestry$nodes$id)
+    for (case in list(c(2, 30L), c(6, -1L), c(7, 40L))) {
+        parent <- hpgR:::ancestryParent(ancestry, case[1L])
+        expect_identical(hpgR:::ancestryMrca(10L, 20L, parent, age), as.integer(case[2L]))
+    }
+    edges <- hpgR:::squashAncestryEdges(ancestry$edges)
+    expect_equal(nrow(edges), 5)
+    samePair <- edges$parent == 30L & edges$child == 10L
+    expect_equal(edges$left[samePair], 0)
+    expect_equal(edges$right[samePair], 5)
+    expect_identical(hpgR:::tdCountEdgeMutations(ancestry), c(1L, 1L, 2L, 0L, 1L, 0L))
+})

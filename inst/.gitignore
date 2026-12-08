@@ -10,6 +10,3 @@ VIGNETTES_MAP.md
 !/provenance/modules.tsv
 !/provenance/source-map.tsv
 /catalog/*
-!/catalog/files.tsv
-!/catalog/packages.tsv
-!/catalog/symbols.tsv

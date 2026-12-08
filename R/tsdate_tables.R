@@ -1,4 +1,4 @@
-# Classroom R-list accessors for the tsdate routines from Daniel Nachun's tskitR.
+# R-list accessors for the tsdate routines from Daniel Nachun's tskitR.
 # These adapters retain zero-based IDs and half-open genomic intervals.
 
 tdIs <- function(object, class) {
@@ -43,16 +43,47 @@ tdNumSamplesNode <- function(tr, node) {
     sum(vapply(tr$ts$sampleIds, function(s) node %in% ancestryPath(s, p), logical(1)))
 }
 tdCountEdgeMutations <- function(ts) {
-    # Dan's .count_edge_mutations / tsdate_count_mutations: assign each
-    # mutation to the incoming edge of its node at its genomic position.
-    result <- integer(nrow(ts$edges))
-    if (nrow(ts$mutations)) for (j in seq_len(nrow(ts$mutations))) {
-        pos <- ts$sites$position[match(ts$mutations$site[j], ts$sites$id)]
-        edge <- which(ts$edges$child == ts$mutations$node[j] &
-                      ts$edges$left <= pos & pos < ts$edges$right)
-        if (length(edge) == 1L) result[edge] <- result[edge] + 1L
+    # tskitR/src/tsdate_rescaling.cpp: tsdate_count_mutations with
+    # size_biased = FALSE. Track the active incoming edge for each node.
+    edges <- ts$edges
+    counts <- integer(nrow(edges))
+    if (!nrow(ts$mutations) || !length(counts)) return(counts)
+    positions <- ts$sites$position[match(ts$mutations$site, ts$sites$id)]
+    mutationNodes <- match(ts$mutations$node, ts$nodes$id)
+    child <- match(edges$child, ts$nodes$id)
+    insert <- order(edges$left)
+    remove <- order(edges$right)
+    incoming <- integer(nrow(ts$nodes))
+    mutations <- order(positions, na.last = NA)
+    a <- b <- m <- 1L
+    left <- 0
+    while (a <= length(insert) || b <= length(remove)) {
+        while (b <= length(remove) && edges$right[remove[b]] == left) {
+            incoming[child[remove[b]]] <- 0L
+            b <- b + 1L
+        }
+        while (a <= length(insert) && edges$left[insert[a]] == left) {
+            node <- child[insert[a]]
+            if (incoming[node] != 0L)
+                stop("a child has multiple parents at the same genomic position",
+                     call. = FALSE)
+            incoming[node] <- insert[a]
+            a <- a + 1L
+        }
+        right <- ts$sequenceLength
+        if (a <= length(insert)) right <- min(right, edges$left[insert[a]])
+        if (b <= length(remove)) right <- min(right, edges$right[remove[b]])
+        while (m <= length(mutations) && positions[mutations[m]] < right) {
+            node <- mutationNodes[mutations[m]]
+            if (!is.na(node) && incoming[node] != 0L) {
+                edge <- incoming[node]
+                counts[edge] <- counts[edge] + 1L
+            }
+            m <- m + 1L
+        }
+        left <- right
     }
-    result
+    counts
 }
 tdPopulationSizeHistory <- function(population_size) {
     structure(list(size = positiveScalar(population_size, "populationSize")),

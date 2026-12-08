@@ -1,4 +1,5 @@
-# R representation and traversal of ancestry tables.
+# R adapters for tskit and tsinfer tree-sequence tables.
+# Daniel Nachun's tskitR source snapshot supplies the C routines cited below.
 # Half-open edge intervals and zero-based node IDs follow the source table
 # conventions. Local trees suppress unary nodes; recorded tables retain
 # their mutation-bearing branches.
@@ -53,6 +54,21 @@ ancestryPath <- function(node, parent) {
     path
 }
 
+# tskit/trees.c: tsk_tree_get_mrca for real node IDs. Follow the
+# younger node's parent until the paths meet or one reaches its root.
+ancestryMrca <- function(u, v, parent, time) {
+    while (u != v) {
+        if (time[[as.character(u)]] < time[[as.character(v)]]) {
+            u <- parent[[as.character(u)]]
+            if (u == -1L) return(-1L)
+        } else {
+            v <- parent[[as.character(v)]]
+            if (v == -1L) return(-1L)
+        }
+    }
+    as.integer(u)
+}
+
 ancestryMarginal <- function(ancestry, position) {
     parent <- ancestryParent(ancestry, position)
     samples <- ancestry$sampleIds
@@ -62,13 +78,12 @@ ancestryMarginal <- function(ancestry, position) {
                             nbins = length(present))
     keep <- present[present %in% samples | childCounts >= 2L]
     if (!length(keep)) stop("no local sample ancestry", call. = FALSE)
-    list(parent = parent, paths = paths, keep = keep)
+    list(parent = parent, keep = keep)
 }
 
 ancestryLocal <- function(ancestry, left, right) {
     marginal <- ancestryMarginal(ancestry, (left + right) / 2)
     parent <- marginal$parent
-    paths <- marginal$paths
     keep <- marginal$keep
     samples <- ancestry$sampleIds
     displayParent <- vapply(keep, function(node) {
@@ -76,11 +91,10 @@ ancestryLocal <- function(ancestry, left, right) {
         above <- path[path %in% keep]
         if (length(above)) above[1L] else -1L
     }, integer(1))
-    pairPaths <- paths[1:2]
-    shared <- pairPaths[[1L]][pairPaths[[1L]] %in% pairPaths[[2L]]]
-    pairNode <- if (length(shared)) shared[1L] else NA_integer_
     roots <- keep[displayParent == -1L]
     ages <- stats::setNames(ancestry$nodes$time, ancestry$nodes$id)
+    pairNode <- ancestryMrca(samples[1L], samples[2L], parent, ages)
+    if (pairNode == -1L) pairNode <- NA_integer_
     tree <- data.frame(node = as.integer(keep), parent = displayParent,
         time = unname(ages[as.character(keep)]),
         is_sample = keep %in% samples, row.names = NULL)
@@ -163,19 +177,21 @@ tsiEdges <- function(match, child, positions, sequenceLength) {
                parent = parent[a], child = rep(as.integer(child), length(a)))
 }
 
-tsiSquashEdges <- function(edges) {
+squashAncestryEdges <- function(edges) {
     if (!nrow(edges)) return(edges)
-    edges <- edges[order(edges$parent, edges$child, edges$left, edges$right), ]
-    result <- edges[1L, , drop = FALSE]
-    if (nrow(edges) > 1L) for (j in 2:nrow(edges)) {
-        k <- nrow(result)
-        if (edges$parent[j] == result$parent[k] &&
-            edges$child[j] == result$child[k] && edges$left[j] == result$right[k]) {
-            result$right[k] <- edges$right[j]
-        } else result <- rbind(result, edges[j, , drop = FALSE])
-    }
-    rownames(result) <- NULL
-    result
+    # tskit/tables.c: tsk_squash_edges on columns without metadata.
+    edges <- edges[order(edges$parent, edges$child, edges$left), , drop = FALSE]
+    previous <- seq_len(nrow(edges) - 1L)
+    nextEdge <- previous + 1L
+    samePair <- edges$parent[previous] == edges$parent[nextEdge] &
+        edges$child[previous] == edges$child[nextEdge]
+    if (any(samePair & edges$right[previous] > edges$left[nextEdge]))
+        stop("edges for a child-parent pair overlap", call. = FALSE)
+    breaks <- nextEdge[!samePair | edges$right[previous] != edges$left[nextEdge]]
+    squashed <- edges[c(1L, breaks), , drop = FALSE]
+    squashed$right <- edges$right[c(breaks - 1L, nrow(edges))]
+    rownames(squashed) <- NULL
+    squashed
 }
 
 tsiSimplify <- function(x) {
@@ -214,7 +230,7 @@ tsiSimplify <- function(x) {
             }
         }
     }
-    x$edges <- tsiSquashEdges(do.call(rbind, ed))
+    x$edges <- squashAncestryEdges(do.call(rbind, ed))
     keep <- c(x$sampleIds, sort(setdiff(unique(c(x$edges$parent, x$edges$child)),
                                       x$sampleIds)))
     x$nodes <- x$nodes[match(keep, x$nodes$id), , drop = FALSE]

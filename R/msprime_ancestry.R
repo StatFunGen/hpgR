@@ -174,29 +174,11 @@ msprimeFinishEdges <- function(state) {
     names(x) <- c("left", "right", "parent", "child")
     x$parent <- as.integer(x$parent)
     x$child <- as.integer(x$child)
-    x <- x[order(x$parent, x$child, x$left, x$right), , drop = FALSE]
-    out <- x[1L, , drop = FALSE]
-    if (nrow(x) > 1L) for (j in seq.int(2L, nrow(x))) {
-        k <- nrow(out)
-        if (out$parent[k] == x$parent[j] && out$child[k] == x$child[j] &&
-            out$right[k] == x$left[j]) {
-            out$right[k] <- x$right[j]
-        } else out <- rbind(out, x[j, , drop = FALSE])
-    }
+    out <- squashAncestryEdges(x)
     out <- out[order(state$time[out$parent + 1L], out$parent,
                      out$child, out$left), , drop = FALSE]
     rownames(out) <- NULL
     out
-}
-
-msprimeAncestry <- function(samples, populationSize, sequenceLength,
-                              recombinationRate = 0, seed = 8149L,
-                              recordFullArg = FALSE, events = NULL, populationSizes = NULL) {
-    checkInputs(samples = scalarInteger)
-    samples <- as.integer(samples)
-    if (samples > .Machine$integer.max / 2L) stop("Too many sample copies", call. = FALSE)
-    msprimeAncestryCopies(2L * samples, populationSize, sequenceLength,
-                           recombinationRate, seed, recordFullArg, events)
 }
 
 # The source event kernel operates on sampled copies. Diploid sample grouping

@@ -7,15 +7,6 @@
 # Recombinator::{initialize,transmitGenotype,applyDuringMating};
 # sampling.py::RandomSampler::drawSample and Population::extractIndividuals.
 
-simupopCheckHaplotypes <- function(haplotypes) {
-    haplotypes <- genotypeMatrix(haplotypes)
-    if (nrow(haplotypes) %% 2L || any(haplotypes > 1L)) {
-        stop("haplotypes must have paired diploid rows and binary 0/1 alleles",
-             call. = FALSE)
-    }
-    unname(haplotypes)
-}
-
 # Draw precisely the success set of independent Bernoulli(probability) trials.
 simupopBernoulli <- function(size, probability) {
     if (!size || probability == 0) return(integer())

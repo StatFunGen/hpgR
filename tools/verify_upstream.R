@@ -56,7 +56,6 @@ for (nm in wanted) {
           paste("identical R calculation after function renaming", nm))
 }
 for (n in c(2L, 3L, 4L, 8L, 12L, 20L)) {
-    reference <- sfs$.truncated_sfs(n, 20000, Inf)[seq.int(2L, n)] * 1e-8 * 10000
     # Keep the public interface's multiplication order in both calculations.
     reference <- (1e-8 * 10000) * sfs$.truncated_sfs(n, 20000, Inf)[seq.int(2L, n)]
     check(identical(expectedSFS(n, 10000, 1e-8, 10000), reference),

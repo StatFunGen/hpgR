@@ -59,6 +59,9 @@ test_that("installation does not declare a Python or compiled runtime", {
     runtime <- unique(c(entries("Depends"), entries("Imports"), entries("LinkingTo")))
     expect_false(any(c("reticulate", "rPython", "basilisk", "Rcpp", "cpp11",
         "RcppGSL") %in% runtime))
+    upstream <- c("ancestryTools", "ARGtools", "demographyTools",
+        "haplotypeTools", "tskitR", "simuPOP")
+    expect_false(any(upstream %in% c(runtime, entries("Suggests"))))
     expect_false("reticulate" %in% entries("Suggests"))
     expect_false(identical(tolower(desc[["NeedsCompilation"]]), "yes"))
 })
@@ -133,7 +136,7 @@ test_that("pure-R ancestry calls are reproducible without changing caller state"
     expect_identical(.Random.seed, before)
     expect_identical(m, mutateAncestry(a, .002, seed = 19498L))
     expect_identical(serialize(a, NULL), frozen)
-    replay <- hpgR:::msprimeAncestry(2L, 20, 50, .001,
+    replay <- hpgR:::msprimeAncestryCopies(4L, 20, 50, .001,
         seed = 19497L, recordFullArg = TRUE, events = a$events)
     expect_identical(replay$nodes, a$nodes)
     expect_identical(replay$edges, a$edges)

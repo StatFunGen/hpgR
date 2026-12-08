@@ -65,7 +65,8 @@ main <- function() {
     datasets <- catalog$datasets
     dataFiles <- vapply(datasets, `[[`, '', 'file')
     if (anyDuplicated(dataFiles) ||
-        any(!grepl('^data/[A-Za-z0-9_/-]+[.](rds|csv)$', dataFiles)))
+        any(!grepl('^data/[A-Za-z0-9_/-]+[.](rds|csv)$', dataFiles)) ||
+        any(grepl('(^|/)[.][.](/|$)', dataFiles)))
         stop('Invalid data download list')
     dependencies <- dataFiles
     titles <- character()
@@ -76,11 +77,15 @@ main <- function() {
             list(cell$id, paste(cell$source, collapse = ''))), auto_unbox = TRUE)
         recorded <- book$metadata$hpgR_source_sha256
         inputs <- book$metadata$notebook_input_sha256
+        inputFiles <- names(inputs)
+        if (any(!grepl('^(data|assets|widgets)/[A-Za-z0-9_./-]+$', inputFiles)) ||
+            any(grepl('(^|/)[.][.](/|$)', inputFiles)))
+            stop('Invalid notebook input path: ', entry$file)
         if (!setequal(names(recorded), names(packageHashes)) ||
             !all(vapply(names(packageHashes), function(path)
                 identical(recorded[[path]], packageHashes[[path]]), TRUE)) ||
             !identical(book$metadata$notebook_code_sha256, sha(text = packed)) ||
-            !all(vapply(names(inputs), function(path)
+            !all(vapply(inputFiles, function(path)
                 identical(inputs[[path]], sha(file.path(source, path))), TRUE)))
             stop('Refresh changed notebook code or inputs with tools/sync_vignettes.R: ', entry$file)
         titles[entry$file] <- title(book)
@@ -91,13 +96,8 @@ main <- function() {
                 any(vapply(cell$outputs, function(output)
                     identical(output$output_type, 'error'), TRUE)), TRUE)))
             stop('Notebook has unverified supplied code: ', entry$file)
-        markdown <- paste(vapply(Filter(function(cell) cell$cell_type == 'markdown',
-            book$cells), function(cell) paste(cell$source, collapse = ''), ''), collapse = '\n')
-        local <- regmatches(markdown, gregexpr(
-            '(?:data|assets|widgets)/[A-Za-z0-9_./-]+', markdown, perl = TRUE))[[1L]]
-        local <- local[!endsWith(local, '/')]
-        dependencies <- unique(c(dependencies, local,
-            names(book$metadata$notebook_input_sha256)))
+        # The input manifest lists local files. Markdown may link to external assets.
+        dependencies <- unique(c(dependencies, inputFiles))
         # Only publication metadata is added to the staged reading copy.
         # Download links point to the byte-identical maintained notebook.
         copy(entry$file, file.path('downloads', entry$file))
@@ -111,8 +111,7 @@ main <- function() {
             paste0('edit_url: ', url, 'edit/main/notebooks/', entry$file),
             'downloads:', paste0('  - file: downloads/', entry$file),
             '    title: Download R notebook')
-        dataFiles <- names(book$metadata$notebook_input_sha256)
-        for (path in dataFiles[startsWith(dataFiles, 'data/')]) {
+        for (path in inputFiles[startsWith(inputFiles, 'data/')]) {
             dataTitle <- switch(basename(path),
                 observed.rds = 'Observed DNA',
                 calibration.rds = 'Rate and map calibration',
@@ -126,8 +125,6 @@ main <- function() {
         jsonlite::write_json(book, file.path(stage, entry$file), auto_unbox = TRUE,
             pretty = TRUE, null = 'null', digits = NA)
     }
-    if (any(!grepl('^(data|assets|widgets)/', dependencies)) ||
-        any(grepl('(^|/)[.][.](/|$)', dependencies))) stop('Unsafe asset path')
     for (path in dependencies) copy(path)
     copy('styles.css')
     home <- readLines(file.path(source, 'index.md'), warn = FALSE)

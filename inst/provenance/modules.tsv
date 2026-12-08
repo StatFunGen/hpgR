@@ -11,17 +11,17 @@ rate_map.R	upstream	rate-map	direct numeric comparisons; container representatio
 weighted_ld.R	upstream	weighted-ld	strict identity remains open for floating-point cases
 input_validation.R	utility		shared argument checks for package interfaces
 msprime.R	upstream	msprime-ancestry;msprime-mutation	public R interfaces to restricted source-translated ancestry and mutation kernels; R event simulation
-msprime_ancestry.R	upstream	msprime-ancestry	restricted Hudson C-transition translation with R segment/overlap containers; deterministic R event replay and independent original-C probability-law checks; piecewise-size pair-hazard checks
+msprime_ancestry.R	upstream	msprime-ancestry;tskit-edge-squash	restricted Hudson C-transition translation with R segment/overlap containers; deterministic R event replay and independent original-C probability-law checks; piecewise-size pair-hazard checks
 msprime_mutation.R	upstream	msprime-mutation	restricted edgewise Poisson placement at unique continuous sites; binary root zero; original-C mutation-law comparison and deterministic supplied-event replay; discrete recurrent binary mutations checked against the finite-state pair law
-pedagogical_tree_sequence_tables.R	pedagogical		R table validation, marginal traversal, observation extraction, copying-path conversion and marginal unary reduction; explicit classroom table helpers
+tree_sequence_tables.R	upstream	tskit-mrca;tskit-edge-squash;tsinfer-tables	R table adapters, source MRCA traversal and adjacent edge squashing; classroom views preserve original node IDs
 pedagogical_ancestry_comparison.R	pedagogical		length-weighted clade and age validation using separate recorded ancestry
 tsinfer_ancestors.R	upstream	tsinfer-ancestors	original-C ancestor descriptor, bounds and haplotype fixtures
-tsinfer_matching.R	upstream	tsinfer-interface;tsinfer-matching;tsinfer-tables	ancestor and sample matching, dense-state optimal copying scores and node/edge/mutation insertion; classroom table helpers are in pedagogical_tree_sequence_tables.R
+tsinfer_matching.R	upstream	tsinfer-interface;tsinfer-matching;tsinfer-tables	ancestor and sample matching, dense-state optimal copying scores and node/edge/mutation insertion; shared tree-table adapters are in tree_sequence_tables.R
 tsdate.R	upstream	tsdate-interface	complete inside-outside dating interface and posterior summaries
 tsdate_inside_outside.R	upstream	tsdate-discrete	copied inside-outside source recurrences with private names and R table adapters
 tsdate_prior.R	upstream	tsdate-prior;tsdate-moments	conditional coalescent priors and genomic span mixtures
 tsdate_likelihood.R	upstream	tsdate-likelihood;tsdate-order	Poisson likelihoods, message sums and ordered node ages; original C++ checks
-pedagogical_node_dating_tables.R	pedagogical		R-list accessors and traversal for classroom ancestry tables; mutation-to-edge assignment follows the supplied count-edge routine
+tsdate_tables.R	upstream	tsdate-edge-mutations;tsdate-timescale	R-list adapters for tsdate; source edge insertion/removal sweep for mutation counts and constant-size time conversions
 pedagogical_wright_fisher_genealogies.R	pedagogical		haploid copy records, mutation overlay and supplied-event replay; probability-model and deterministic-state checks
 pedagogical_genealogy.R	pedagogical		Kingman and mutation examples call the source-derived msprime kernels; exact discrete-copy comparison and tree presentation helpers
 pedagogical_genealogy_likelihood.R	pedagogical		four-copy topology, constrained Poisson ages and linked constraints; source and sequence-only tests

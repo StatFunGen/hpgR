@@ -29,7 +29,8 @@ Students write their own reports using hpgR and the supplied data.
 Commit notebooks and their inputs. HTML exports and ZIP downloads are local
 generated files; the repository keeps the RDS inputs directly.
 
-From the package root, check the notebooks with:
+For notebook maintenance, install `jsonlite` and `IRkernel` in R and make
+`jupyter nbconvert` available. From the package root, check the notebooks with:
 
 ```sh
 Rscript tools/sync_vignettes.R
@@ -47,8 +48,11 @@ pixi run build
 pixi run preview
 ```
 
-The build verifies saved code and input records, then copies selected notebooks
-and their inputs into an isolated directory. It checks page links and downloads.
+The site build uses `jsonlite` and the locked Pixi environment. It stages the
+published notebooks and the local files declared in their
+`notebook_input_sha256` metadata, then checks page links and downloads.
+Paper links use PubMed or article pages so the build can render them directly
+without querying DOI citation metadata.
 Answers and examination materials are maintained in the instructor repository.
 
 The Pages workflow builds this same publication list on pushes to `main`.

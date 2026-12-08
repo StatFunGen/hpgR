@@ -1,7 +1,7 @@
 ^\.git.*$
 ^.*\.Rcheck$
 ^hpgR_.*\.tar\.gz$
-tools
+^tools$
 ^notebooks$
 ^inst/(catalog|provenance|reference)(/|$)
 ^inst/[^/]+[.]md$

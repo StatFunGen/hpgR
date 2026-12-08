@@ -35,12 +35,11 @@ compareAncestry <- function(estimate, truth) {
     pairs <- utils::combn(seq_along(truth$sampleIds), 2L)
     ages <- function(x, position) {
         parent <- ancestryParent(x, position)
-        paths <- lapply(x$sampleIds, ancestryPath, parent = parent)
         time <- stats::setNames(x$nodes$time, x$nodes$id)
         vapply(seq_len(ncol(pairs)), function(j) {
-            a <- paths[[pairs[1L, j]]]; b <- paths[[pairs[2L, j]]]
-            common <- a[a %in% b]
-            if (length(common)) unname(time[as.character(common[1L])]) else NaN
+            nodes <- x$sampleIds[pairs[, j]]
+            ancestor <- ancestryMrca(nodes[1L], nodes[2L], parent, time)
+            if (ancestor == -1L) NaN else time[[as.character(ancestor)]]
         }, 0)
     }
     result <- lapply(seq_len(length(cuts) - 1L), function(j) {

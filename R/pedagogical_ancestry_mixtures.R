@@ -96,10 +96,9 @@ localTreeSharing <- function(ancestry, focal, references) {
     spans <- numeric(length(references))
     for (i in seq_len(length(cuts) - 1L)) {
         parent <- ancestryParent(ancestry, cuts[i])
-        focalPath <- ancestryPath(focal, parent)
         time <- vapply(references, function(reference) {
-            shared <- intersect(focalPath, ancestryPath(reference, parent))
-            if (length(shared)) min(ages[as.character(shared)]) else Inf
+            ancestor <- ancestryMrca(focal, reference, parent, ages)
+            if (ancestor == -1L) Inf else ages[[as.character(ancestor)]]
         }, numeric(1L))
         nearest <- which(is.finite(time) & time == min(time))
         if (length(nearest))
